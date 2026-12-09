@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Object Coach — Bottle or iPad?</title>
+  <style>
+    :root { --ink:#17213b; --muted:#5b6680; --purple:#6b4eff; --pink:#ff6b9a; --mint:#c8f7df; --yellow:#ffe28a; --paper:#f7f7ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif; color:var(--ink); background:radial-gradient(circle at 8% 10%,#ffe7f0 0,transparent 28%),radial-gradient(circle at 92% 8%,#d9f8e8 0,transparent 26%),var(--paper); }
+    main { max-width:1050px; margin:auto; padding:28px 18px 42px; }
+    header { text-align:center; margin-bottom:24px; }
+    .eyebrow { display:inline-block; background:var(--yellow); padding:7px 13px; border-radius:999px; font-size:.82rem; font-weight:900; letter-spacing:.04em; }
+    h1 { font-size:clamp(2.1rem,6vw,3.6rem); margin:12px 0 8px; line-height:1.02; letter-spacing:-.04em; }
+    header p { color:var(--muted); max-width:600px; margin:0 auto; line-height:1.5; }
+    .layout { display:grid; grid-template-columns:1.05fr .95fr; gap:20px; align-items:stretch; }
+    .card { background:#fff; border:2px solid #e9e7ff; border-radius:26px; padding:20px; box-shadow:0 14px 35px #34256d10; }
+    .card h2 { margin:0 0 14px; font-size:1.25rem; }
+    .camera { background:#171a32; border-radius:20px; min-height:290px; display:grid; place-items:center; overflow:hidden; position:relative; }
+    #webcam-container canvas { width:100%; height:auto; display:block; }
+    .placeholder { color:#d8d8ef; text-align:center; padding:24px; line-height:1.5; }
+    .placeholder .emoji { display:block; font-size:3rem; margin-bottom:8px; }
+    .controls { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    button { border:0; border-radius:14px; padding:12px 16px; font:inherit; font-weight:800; cursor:pointer; transition:transform .12s,filter .12s; }
+    button:hover { filter:brightness(.97); transform:translateY(-1px); }
+    button:focus-visible { outline:3px solid #17213b; outline-offset:3px; }
+    .primary { background:var(--purple); color:#fff; }
+    .secondary { background:#eeeaff; color:#3f2fb5; }
+    button:disabled { opacity:.55; cursor:wait; transform:none; }
+    #status { margin:13px 0 0; color:var(--muted); font-size:.92rem; min-height:1.4em; }
+    .result { background:linear-gradient(140deg,#f0edff,#fff1f6); border-radius:20px; padding:18px; min-height:145px; }
+    .result .emoji { font-size:2.4rem; }
+    #object-name { font-size:1.7rem; font-weight:950; margin:4px 0; }
+    #confidence { color:var(--muted); font-size:.9rem; }
+    .action { margin-top:14px; padding:17px; border-radius:20px; background:#f0fff6; border:1px solid #c8f7df; }
+    .action h3 { margin:0 0 7px; font-size:1.08rem; }
+    .action p { margin:0; line-height:1.55; }
+    .tips { margin-top:20px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .tip { padding:15px; border-radius:18px; background:#fff; border:1px solid #eceafa; line-height:1.45; }
+    .tip strong { display:block; margin-bottom:5px; }
+    .fineprint { margin:18px 2px 0; color:var(--muted); font-size:.82rem; line-height:1.5; }
+    .meter { height:8px; background:#e7e5f4; border-radius:99px; margin-top:10px; overflow:hidden; }
+    #meter-fill { height:100%; width:0; background:linear-gradient(90deg,var(--purple),var(--pink)); transition:width .2s; }
+    @media(max-width:720px) { .layout { grid-template-columns:1fr; } .camera { min-height:220px; } .tips { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="eyebrow">✨ YOUR MINI AI COACH</span>
+    <h1>Bottle or iPad?</h1>
+    <p>Point your camera at one of your two trained objects. Your AI will recognize it and give you a useful next step.</p>
+  </header>
+  <section class="layout">
+    <div class="card">
+      <h2>📸 Camera scanner</h2>
+      <div class="camera">
+        <div id="placeholder" class="placeholder"><span class="emoji">📷</span>Start the camera, then hold your bottle or iPad in view.</div>
+        <div id="webcam-container"></div>
+      </div>
+      <div class="controls">
+        <button class="primary" id="start">Start camera</button>
+        <button class="secondary" id="stop" disabled>Stop camera</button>
+      </div>
+      <p id="status" role="status" aria-live="polite">Ready when you are.</p>
+    </div>
+    <div class="card">
+      <h2>🪄 What did I spot?</h2>
+      <div class="result">
+        <div class="emoji" id="result-emoji">🔎</div>
+        <div id="object-name">Waiting for an object…</div>
+        <div id="confidence">Prediction confidence will show here.</div>
+        <div class="meter"><div id="meter-fill"></div></div>
+      </div>
+      <div class="action" aria-live="polite">
+        <h3 id="action-title">Your next step</h3>
+        <p id="action-text">Start the camera and show your bottle or iPad.</p>
+      </div>
+    </div>
+  </section>
+  <section class="tips">
+    <div class="tip"><strong>💧 If it sees a water bottle</strong>Water is a great pre-workout choice. Sip some before training and keep drinking regularly during practice. You usually don't need a special drink for an ordinary workout.</div>
+    <div class="tip"><strong>📱 If it sees an iPad</strong>Use it for a short football film session: review one play, spot the formation, and write down one thing to remember at practice. Take breaks and keep it safe.</div>
+  </section>
+  <p class="fineprint">Camera access works on <b>HTTPS</b> or <b>localhost</b> and requires your permission. The model runs in your browser. Predictions can be mistaken, so double-check what it says. This page uses your Teachable Machine model link.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+<script>
+  // Your published Teachable Machine image model:
+  const MODEL_URL = "https://teachablemachine.withgoogle.com/models/oftHgXVLU/";
+
+  let model = null;
+  let webcam = null;
+  let running = false;
+  let animationId = null;
+  let lastClass = "";
+
+  const $ = (id) => document.getElementById(id);
+  const startBtn = $("start");
+  const stopBtn = $("stop");
+
+  function adviceFor(label) {
+    const s = label.toLowerCase();
+    if (s.includes("bottle") || s.includes("water")) {
+      return {
+        emoji: "💧",
+        title: "Hydrate before training!",
+        text: "Water is a smart choice before a workout. Sip some now, then drink regularly during practice. For a normal workout, water is usually enough."
+      };
+    }
+    if (s.includes("ipad") || s.includes("tablet")) {
+      return {
+        emoji: "📱",
+        title: "Do a quick film study!",
+        text: "Open your football clips or notes. Review one play, identify the formation and your assignment, and write down one takeaway. Take an eye break after your session."
+      };
+    }
+    return {
+      emoji: "🤔",
+      title: "I’m not sure yet",
+      text: "Try holding the object in the middle of the frame with good lighting, and show just one object at a time."
+    };
+  }
+
+  function showPrediction(label, probability) {
+    const confidence = Math.round(probability * 100);
+    $("object-name").textContent = label;
+    $("confidence").textContent = "Confidence: " + confidence + "%";
+    $("meter-fill").style.width = confidence + "%";
+    const advice = adviceFor(label);
+    $("result-emoji").textContent = advice.emoji;
+    $("action-title").textContent = advice.title;
+    $("action-text").textContent = advice.text;
+  }
+
+  async function startCamera() {
+    startBtn.disabled = true;
+    $("status").textContent = "Loading your AI model…";
+    try {
+      if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        throw new Error("Camera access needs HTTPS or localhost. Open this page from a secure site.");
+      }
+      if (!model) {
+        model = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+      }
+      webcam = new tmImage.Webcam(360, 360, true);
+      await webcam.setup();
+      await webcam.play();
+      $("webcam-container").replaceChildren(webcam.canvas);
+      $("placeholder").style.display = "none";
+      running = true;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      $("status").textContent = "Camera is on — show your bottle or iPad!";
+      loop();
+    } catch (err) {
+      startBtn.disabled = false;
+      $("status").textContent = err && err.message ? err.message : "Could not start. Check camera permission and try again.";
+      if (webcam) {
+        try { webcam.stop(); } catch (_) {}
+        webcam = null;
+      }
+    }
+  }
+
+  async function loop() {
+    if (!running || !webcam || !model) return;
+    try {
+      webcam.update();
+      const predictions = await model.predict(webcam.canvas);
+      if (predictions && predictions.length) {
+        const best = predictions.reduce((a, b) => a.probability > b.probability ? a : b);
+        // Avoid confidently guessing when the model has little certainty.
+        if (best.probability >= 0.60) {
+          if (lastClass !== best.className) {
+            lastClass = best.className;
+            showPrediction(best.className, best.probability);
+          } else {
+            $("confidence").textContent = "Confidence: " + Math.round(best.probability * 100) + "%";
+            $("meter-fill").style.width = Math.round(best.probability * 100) + "%";
+          }
+          $("status").textContent = "AI is scanning — move the object around for a better read.";
+        } else {
+          $("object-name").textContent = "Not sure yet";
+          $("confidence").textContent = "Hold the object closer or improve the lighting.";
+          $("result-emoji").textContent = "🔎";
+          $("meter-fill").style.width = Math.round(best.probability * 100) + "%";
+        }
+      }
+    } catch (err) {
+      $("status").textContent = "Prediction hiccup — try restarting the camera.";
+    }
+    if (running) animationId = requestAnimationFrame(loop);
+  }
+
+  function stopCamera() {
+    running = false;
+    if (animationId) cancelAnimationFrame(animationId);
+    if (webcam) {
+      try { webcam.stop(); } catch (_) {}
+      webcam = null;
+    }
+    $("webcam-container").replaceChildren();
+    $("placeholder").style.display = "block";
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    $("status").textContent = "Camera stopped.";
+  }
+
+  startBtn.addEventListener("click", startCamera);
+  stopBtn.addEventListener("click", stopCamera);
+  window.addEventListener("beforeunload", () => {
+    running = false;
+    if (webcam) webcam.stop();
+  });
+</script>
+</body>
+</html>
